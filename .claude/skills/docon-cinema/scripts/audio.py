@@ -55,7 +55,7 @@ def build(ed, out, music=None, music_db=-20.0, duck_db=7.0, voice='light', sfx_d
             tgt = speaking[i]; c = 0.55 if tgt > s else 0.10; s += (tgt - s) * c; g[i] = s
         gain = g0 * 10 ** (-duck_db * g / 20)
         gain = np.interp(np.arange(n), np.arange(nb) * hop + hop / 2, gain)
-        gain[-int(ed.tail * SR):] *= np.linspace(1, 1.6, int(ed.tail * SR))   # sobe um pouco no respiro final
+        if int(ed.tail * SR) > 0: gain[-int(ed.tail * SR):] *= np.linspace(1, 1.6, int(ed.tail * SR))   # sobe um pouco no respiro final (sem cauda: nada)
         mix += mm * gain[:, None]
     rng = np.random.default_rng(3); Wh, Ti = whoosh(rng), tick(); lvl = 10 ** ((vref + sfx_db) / 20) * 2.5
     cache = {}

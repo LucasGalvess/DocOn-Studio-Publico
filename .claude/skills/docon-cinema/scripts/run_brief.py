@@ -382,7 +382,7 @@ if A.stage in ('all', 'preview') and (A.preview or A.stage == 'preview'):
     if A.stage == 'preview': sys.exit(0)
 if A.stage in ('all', 'render'):
     out = versioned(A.out or os.path.join(A.work, 'final.mp4'))      # nunca sobrescreve uma entrega anterior
-    ed.render(G, os.path.join(A.work, 'video_only.mp4'))
+    if not (os.environ.get('REUSAR_VIDEO') and have('video_only.mp4')): ed.render(G, os.path.join(A.work, 'video_only.mp4'))   # REUSAR_VIDEO=1: só refaz o áudio e a montagem
     mu = PJ.get('musica', {}); music = None
     vol = {'discreta': -15, 'média': -12, 'presente': -9}.get(mu.get('volume', 'discreta'), -15)
     if isinstance(mu.get('db'), (int, float)): vol = float(mu['db'])            # volume exato pedido (ex.: -25 dB)
