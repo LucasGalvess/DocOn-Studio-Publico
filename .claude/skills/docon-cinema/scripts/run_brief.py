@@ -66,7 +66,7 @@ def _pct(v, d=0.0):
     except (TypeError, ValueError): return d
 gfx.SOMBRA = _pct(SOMB.get('texto'), 0.0)
 ed = Edit(A.video, A.work, speed=float(IMG.get('velocidade', 1.0 if DIN else 1.08)), tail=1.3, cut_pauses=(IMG.get('cortar_pausas', True) is not False) and not DIN,
-          fixes=fixes, remove=remove, sem_fala=DIN)
+          fixes=fixes, remove=remove, sem_fala=DIN, inteiro=bool(PJ.get('ja_cortado')))
 ed.escuro = _pct(SOMB.get('geral'), 0.0)
 T = ed.t; NW = [norm(d['w']) for d in ed.WORDS]; plan = []
 
@@ -342,6 +342,8 @@ if leg != 'nenhuma':
     cap_y = int(_lg.get('y') or (float(_lg['pos_y']) / 100 * 1920 + 38 if _lg.get('pos_y') not in (None, '') else (1600 if leg == 'subtle' else 1585)))   # legenda.y (px) ou pos_y (% da tela, do Studio)
     if _lg.get('cor_destaque'): ed.cap_key = rgb(_lg['cor_destaque'])                     # cor das palavras em destaque (Studio: legenda.cor_destaque)
     ed.captions(style='subtle' if leg == 'subtle' else 'docon', y=cap_y, maxc=30 if leg == 'subtle' else 26, keywords=kwords, s=cap_s)
+    _ini = float((PJ.get('legenda') or {}).get('inicio') or 0)       # legenda começa depois (ex.: pergunta de outra pessoa mostrada numa caixa)
+    if _ini > 0: ed.cap_lines = [ln for ln in ed.cap_lines if ln[0] >= _ini - 0.05]
     ed.cap_y0 = cap_y; ed.cap_split_y = int((PJ.get('legenda') or {}).get('y_divisao') or 940)
 warn = ed.check(); plan += ['AVISO ' + w for w in warn]
 # ---- revisão de ofício (critérios medidos dos filmes do HyperFrames, adaptados ao reels DocOn): avisos, não regras
@@ -383,6 +385,7 @@ if A.stage in ('all', 'render'):
     ed.render(G, os.path.join(A.work, 'video_only.mp4'))
     mu = PJ.get('musica', {}); music = None
     vol = {'discreta': -15, 'média': -12, 'presente': -9}.get(mu.get('volume', 'discreta'), -15)
+    if isinstance(mu.get('db'), (int, float)): vol = float(mu['db'])            # volume exato pedido (ex.: -25 dB)
     if mu.get('ativa'):
         music = bank_wav(mu.get('banco_id')) or (mu.get('arquivo') if mu.get('arquivo') and os.path.isfile(mu.get('arquivo')) else os.path.join(A.work, 'music.wav'))
         if not os.path.isfile(music): sh(['python3', HERE + '/music.py', music, f'{ed.TOTAL + 0.5:.2f}', '--bpm', str(mu.get('bpm', 92)), '--key', 'D', '--mood', mu.get('clima', 'warm')])

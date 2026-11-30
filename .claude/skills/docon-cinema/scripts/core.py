@@ -61,7 +61,7 @@ class Reader:
 # ======================================================================= Edit
 class Edit:
     def __init__(self, video, wd, speed=1.08, tail=1.3, cut_pauses=True, min_pause=0.35, keep=0.06,
-                 fixes=(), anchor_y=0.42, sharpen=0.45, vignette=0.05, remove=(), sem_fala=False):
+                 fixes=(), anchor_y=0.42, sharpen=0.45, vignette=0.05, remove=(), sem_fala=False, inteiro=False):
         self.video, self.wd, self.speed, self.tail = video, wd, speed, tail
         info = json.load(open(wd + '/shots.json')); self.CUTS = info['cuts']; self.NF = info['n']; self.SFPS = info['fps']
         self.corr = np.load(wd + '/corr.npy'); self.LM = np.load(wd + '/lms.npy')
@@ -101,6 +101,7 @@ class Edit:
         for a_, b_ in sil:
             if a_ > s0 + 0.2: segs.append((s0, a_)); s0 = b_
         end = min(dur_src - 0.02, words[-1][1] + 0.9) if words else dur_src - 0.02
+        if inteiro: s0, end = (0.0 if not segs else s0), dur_src - 0.02; tail = 0.0      # vídeo já cortado: do primeiro ao último quadro, sem cauda
         segs.append((s0, end))
         for ra, rb in sorted(remove):                       # trechos marcados como corte no briefing (tempo do bruto)
             out_ = []
@@ -113,7 +114,7 @@ class Edit:
         self.SEGS = segs
         self.CUM = [0]
         for a_, b_ in segs: self.CUM.append(self.CUM[-1] + b_ - a_)
-        self.DUR = self.CUM[-1] / speed; self.TOTAL = self.DUR + tail
+        self.DUR = self.CUM[-1] / speed; self.TOTAL = self.DUR + tail; self.tail = tail
         self.WORDS = []
         for i, (w, s) in enumerate(words):
             nxt = words[i + 1][1] if i + 1 < len(words) else end
@@ -459,7 +460,7 @@ class Edit:
             sprs = []
             for j in ln:
                 kw = norm(self.WORDS[j]['w']) in KEY
-                s = text_sprite(self.WORDS[j]['w'], FK if kw else FN, (getattr(self, 'cap_key', None) or P['key']) if kw and style != 'subtle' else (255, 255, 255), pad=0)
+                s = text_sprite(self.WORDS[j]['w'], FK if kw else FN, (getattr(self, 'cap_key', None) or P['key']) if kw and (style != 'subtle' or getattr(self, 'cap_key', None)) else (255, 255, 255), pad=0)
                 sprs.append((j, add_shadow(s, shadow, 12, (0, 3)), kw, s.width))
             total = sum(s.width - 48 for _, s, _, _ in sprs) + space * (len(sprs) - 1); x = (W - total) / 2; items = []
             for j, s, kw, tw in sprs: items.append((j, to_np(s), x - 24, y - s.height / 2, kw, tw)); x += s.width - 48 + space
@@ -475,14 +476,17 @@ class Edit:
             fade = 1 - ease((t - (t1 - 0.09)) / 0.09)
             for j, spr, x, y, kw, tw in items:
                 y = y + oy
-                d = self.WORDS[j]; p = (t - d['os'] + 0.05) / (0.18 if subtle else 0.15)
+                d = self.WORDS[j]; p = (t - d['os'] + 0.05) / (0.3 if subtle else 0.15)
                 if p <= 0: continue
                 op = ease_out(min(p, 1)) * fade; dy = (6 if subtle else 10) * (1 - ease_out(min(p, 1)))
                 q = t - d['os'] + 0.05
                 if subtle: pop = 0
                 else: pop = 0.16 * (math.sin(min(q / 0.09, 1) * math.pi / 2) if q < 0.09 else max(0, 1 - (q - 0.09) / 0.22) ** 2) if q > 0 else 0
-                h, w = spr.shape[:2]; over(fr, spr, x, y + dy, op, 1 + pop, x + w / 2, y + dy + h / 2)
-                if kw:
+                h, w = spr.shape[:2]
+                if subtle and p < 1:                                    # entra saindo de um desfoque suave (estilo discreto)
+                    sg = 0.6 + 5.5 * (1 - ease_out(min(p, 1))); spr = cv2.GaussianBlur(spr, (0, 0), sg)
+                over(fr, spr, x, y + dy, op, 1 + pop, x + w / 2, y + dy + h / 2)
+                if kw and not subtle:
                     u = ease_out(min(max((t - d['os']) / 0.35, 0), 1)); uw = int(tw * u)
                     if uw > 2:
                         ux, uy = int(x + 24), int(y + h / 2 + (30 if subtle else 34) + dy); seg = fr[uy:uy + (3 if subtle else 5), ux:ux + uw]
@@ -500,13 +504,13 @@ class Edit:
             h, w = f.shape[:2]; tw, th = (W, H) if mode == 'full' else (W, H // 2 + 160)
             s = max(tw / w, th / h); f = cv2.resize(f, (int(w * s + .5), int(h * s + .5)), interpolation=cv2.INTER_AREA)
             y0 = (f.shape[0] - th) // 2; x0 = (f.shape[1] - tw) // 2
-            frames.append(look(cv2.cvtColor(f[y0:y0 + th, x0:x0 + tw], cv2.COLOR_BGR2RGB).astype(np.float32) / 255))
+            frames.append((np.clip(look(cv2.cvtColor(f[y0:y0 + th, x0:x0 + tw], cv2.COLOR_BGR2RGB).astype(np.float32) / 255), 0, 1) * 255).astype(np.uint8))   # 8 bits: 4x menos memória
         self.brolls.append(dict(frames=frames, fps=fps, t0=t0, t1=t1, mode=mode, trans=trans)); self.sfx.append((t0, 'whoosh'))
     def draw_broll(self, fr, t):
         for b in self.brolls:
             if not (b['t0'] - 1e-3 <= t < b['t1']): continue
             if not b['frames']: continue
-            k = min(int((t - b['t0']) * b['fps']), len(b['frames']) - 1); img = b['frames'][k]
+            k = min(int((t - b['t0']) * b['fps']), len(b['frames']) - 1); img = b['frames'][k].astype(np.float32) / 255
             z = 1 + 0.05 * (t - b['t0']) / (b['t1'] - b['t0']); h, w = img.shape[:2]
             M = np.float32([[z, 0, w / 2 - z * w / 2], [0, z, h / 2 - z * h / 2]]); img = cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
             a = ease((t - b['t0']) / b['trans']) * (1 - ease((t - (b['t1'] - b['trans'])) / b['trans']))
