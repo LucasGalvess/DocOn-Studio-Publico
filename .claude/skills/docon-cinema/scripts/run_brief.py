@@ -68,6 +68,7 @@ gfx.SOMBRA = _pct(SOMB.get('texto'), 0.0)
 ed = Edit(A.video, A.work, speed=float(IMG.get('velocidade', 1.0 if DIN else 1.08)), tail=1.3, cut_pauses=(IMG.get('cortar_pausas', True) is not False) and not DIN,
           fixes=fixes, remove=remove, sem_fala=DIN, inteiro=bool(PJ.get('ja_cortado')))
 ed.escuro = _pct(SOMB.get('geral'), 0.0)
+ed.zoom_fixo = bool(PJ.get('zoom_fixo'))                      # zoom estável: escala em torno do rosto, sem o foco viajar
 T = ed.t; NW = [norm(d['w']) for d in ed.WORDS]; plan = []
 
 def find(phrase, near=None, after_out=None):
@@ -246,7 +247,8 @@ for b in blocks:
         f = b.get('arquivo') or ''
         cand = [bank_file(b.get('banco_id')) or '', f, os.path.join(A.media or '', f), os.path.join(os.path.dirname(A.brief), f)]
         path = next((c for c in cand if c and os.path.isfile(c)), None)
-        if path: ed.broll(path, t0, min(t1, t0 + 3.0), mode='band' if b.get('modo') == 'faixa' else 'full'); plan.append(f'broll {t0:.2f} {f}')
+        tr = b.get('transicao')                                     # 'corte' = seco (sem som) · 'dissolver' = fusão suave · vazio = padrão
+        if path: ed.broll(path, t0, min(t1, t0 + (5.0 if tr else 3.0)), mode='band' if b.get('modo') == 'faixa' else 'full', trans={'corte': 1 / 30, 'dissolver': 0.45}.get(tr, 7 / 30), som=tr != 'corte'); plan.append(f'broll {t0:.2f}-{min(t1, t0 + (5.0 if tr else 3.0)):.2f} {tr or "padrão"} {os.path.basename(f)}')
         else: plan.append(f'AVISO broll sem arquivo em {b["inicio"]}s · busca: {b.get("busca")}')
         continue
     if tp == 'painel':
@@ -325,7 +327,7 @@ if PJ.get('formato') == 'podcast' and os.path.exists(os.path.join(A.work, 'podca
     if not any(b['tipo'] == 'fx' for b in blocks):
         for m in mapa[1:]:
             tb = out_of(m['inicio']); ed.fx.add('flash', max(0, tb - 0.05), tb + 0.25, 'suave'); plan.append(f'podcast: transição no take {m["take"]} ({tb:.2f}s)')
-ed.camera(topics=sorted(topics))
+ed.camera(topics=[], push=0.0, dolly=0.0) if ed.zoom_fixo else ed.camera(topics=sorted(topics))   # zoom travado: sem empurrão nem dolly automáticos
 leg = PJ.get('legenda', {}).get('estilo', ST.get('legenda', {}).get('estilo', 'docon'))
 if DIN: leg = 'nenhuma'                        # sem fala, sem legenda
 LG = PJ.get('logo') or {}

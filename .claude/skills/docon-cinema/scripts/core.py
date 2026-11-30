@@ -194,6 +194,9 @@ class Edit:
         for B, d in bounds:
             if B > 0.05 and B - d / 2 <= t < B + d / 2:          # no 1º quadro do vídeo já começa no zoom
                 s0, s1 = self._cam_state(B - d / 2 - 1e-3), self._cam_state(B + d / 2 + 1e-3)
+                if getattr(self, 'zoom_fixo', False):                  # zoom travado: o foco não viaja, só a escala muda
+                    if s0[0] <= 1.0005: s0 = np.array([1.0, s1[1], s1[2]])
+                    if s1[0] <= 1.0005: s1 = np.array([1.0, s0[1], s0[2]])
                 if not np.allclose(s0, s1): return s0 + (s1 - s0) * (0.5 - 0.5 * math.cos(math.pi * (t - (B - d / 2)) / d))
         return self._cam_state(t)
     def zoom_at(self, t):
@@ -223,7 +226,11 @@ class Edit:
         if t > self.DUR: z *= 1 + 0.01 * (t - self.DUR)
         C = np.array([[z, 0, ax - z * ax], [0, z, ay - z * ay], [0, 0, 1]])
         cs = self.cam_at(t)
-        if cs is not None and (cs[0] > 1.0005 or z > 1.0005):     # zoom manual: foco a ~40% da altura, sem sair do quadro
+        if cs is not None and getattr(self, 'zoom_fixo', False) and cs[0] > 1.0005:   # zoom travado no ponto de foco (o rosto fica parado, sem "câmera caindo")
+            zt = cs[0] * z; cx, cy = cs[1] * W, cs[2] * H
+            tx = min(max(cx * (1 - zt), W - zt * W), 0); ty = min(max(cy * (1 - zt), H - zt * H), 0)
+            C = np.array([[zt, 0, tx], [0, zt, ty], [0, 0, 1]])
+        elif cs is not None and (cs[0] > 1.0005 or z > 1.0005):     # zoom manual: foco a ~40% da altura, sem sair do quadro
             zt = cs[0] * z; cx, cy = cs[1] * W, cs[2] * H
             tx = min(max(W / 2 - zt * cx, W - zt * W), 0); ty = min(max(0.40 * H - zt * cy, H - zt * H), 0)
             C = np.array([[zt, 0, tx], [0, zt, ty], [0, 0, 1]])
@@ -493,7 +500,7 @@ class Edit:
                         seg[:] = seg * (1 - 0.95 * op) + np.array(getattr(self, 'cap_key', None) or P['icon'], np.float32) / 255 * 0.95 * op
 
     # ---------------- B-roll (Pexels ou outro): 'full' = corte em tela cheia; 'band' = faixa inferior com degradê
-    def broll(self, path, t0, t1, mode='full', trans=7 / 30):
+    def broll(self, path, t0, t1, mode='full', trans=7 / 30, som=True):
         still = path.lower().rsplit('.', 1)[-1] in ('jpg', 'jpeg', 'png', 'webp')
         cap = None if still else cv2.VideoCapture(path); fps = 30 if still else (cap.get(cv2.CAP_PROP_FPS) or 30); frames = []
         need = 1 if still else int((t1 - t0) * fps) + 2
@@ -505,7 +512,8 @@ class Edit:
             s = max(tw / w, th / h); f = cv2.resize(f, (int(w * s + .5), int(h * s + .5)), interpolation=cv2.INTER_AREA)
             y0 = (f.shape[0] - th) // 2; x0 = (f.shape[1] - tw) // 2
             frames.append((np.clip(look(cv2.cvtColor(f[y0:y0 + th, x0:x0 + tw], cv2.COLOR_BGR2RGB).astype(np.float32) / 255), 0, 1) * 255).astype(np.uint8))   # 8 bits: 4x menos memória
-        self.brolls.append(dict(frames=frames, fps=fps, t0=t0, t1=t1, mode=mode, trans=trans)); self.sfx.append((t0, 'whoosh'))
+        self.brolls.append(dict(frames=frames, fps=fps, t0=t0, t1=t1, mode=mode, trans=trans))
+        if som: self.sfx.append((t0, 'whoosh'))
     def draw_broll(self, fr, t):
         for b in self.brolls:
             if not (b['t0'] - 1e-3 <= t < b['t1']): continue
