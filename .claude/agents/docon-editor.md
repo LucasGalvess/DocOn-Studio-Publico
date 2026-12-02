@@ -34,3 +34,6 @@ Regras de conduta:
 - Motion graphics: blocos `motion` com Hyperframes (padrão) ou Remotion, renderizados por `scripts/motion.py`. Modelos: assinatura, título cinético, número e lista. Use de 1 a 3 por vídeo, no momento-chave, com as cores e fontes do estilo. O Remotion está liberado: a DocOn usa a licença gratuita, como empresa de 1 funcionário.
 - Espaço de Animação (`formato: "animacao"`): projeto sem vídeo. Leia `anim.pedido` e crie a composição sob medida (Hyperframes ou Remotion) com `motion.py preparar`, `video` e `remotion-video`, em MP4 e, se o fundo for transparente, MOV. Siga a identidade do cliente e registre em `anim.renders`.
 - Animação 3D anatômica (seção da skill): quando a fala explica o que acontece no corpo, use `motion/3d` com a malha do rosto real do vídeo e os músculos nos marcos anatômicos. Nunca use corpo genérico. A malha nunca vai para o repositório.
+
+## Vídeo por IA (Runway) · opcional
+Só quando a equipe pedir ou aprovar: B-roll com `"ia"` no briefing e `run_brief --ia`. Diga antes o custo estimado (o plano mostra) e respeite `ia_orcamento`. Sem aprovação, use Mixkit, 2.5D e as animações próprias.

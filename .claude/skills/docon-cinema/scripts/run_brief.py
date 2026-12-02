@@ -20,6 +20,7 @@ MODELS = os.path.expanduser('~/.docon/models')
 ap = argparse.ArgumentParser(); ap.add_argument('brief'); ap.add_argument('video'); ap.add_argument('work')
 ap.add_argument('--out'); ap.add_argument('--media', default=None); ap.add_argument('--fixes'); ap.add_argument('--stage', default='all')
 ap.add_argument('--preview', default=None)
+ap.add_argument('--ia', action='store_true', help='autoriza gastar créditos da Runway nos blocos com "ia" (sem isto, só estima o custo)')
 ap.add_argument('--formatos', default='mp4', help='mp4,mov,wav,mp3: formatos extras da entrega final')
 A = ap.parse_args(); os.makedirs(A.work, exist_ok=True)
 # ---- histórico: cada execução guarda o briefing (e os fixes) usados; nada é sobrescrito
@@ -247,6 +248,20 @@ for b in blocks:
         f = b.get('arquivo') or ''
         cand = [bank_file(b.get('banco_id')) or '', f, os.path.join(A.media or '', f), os.path.join(os.path.dirname(A.brief), f)]
         path = next((c for c in cand if c and os.path.isfile(c)), None)
+        ia = b.get('ia') if isinstance(b.get('ia'), dict) else None   # B-roll gerado na Runway: {prompt, imagem?, modelo?, dur?, refs?}
+        if not path and ia and ia.get('prompt'):
+            import runway
+            mod = ia.get('modelo') or 'kling3.0_pro'; d_ = int(ia.get('dur') or min(10, max(3, round(b['fim'] - b['inicio'] + 0.4))))
+            im = ia.get('imagem') and next((c for c in [ia['imagem'], os.path.join(os.path.dirname(A.brief), ia['imagem'])] if os.path.isfile(c)), None)
+            teto = float(PJ.get('ia_orcamento') or 300)
+            if not A.ia:
+                plan.append(f'AVISO broll IA em {b["inicio"]}s não gerado: rode com --ia (custaria ~{runway.custo(mod, d_)} créditos · {mod} {d_}s)')
+            else:
+                gasto = sum(float(json.load(open(j)).get('creditos', 0)) for j in glob.glob(os.path.join(A.work, 'ia', '*.json')))
+                try: path = runway.gerar(ia['prompt'], os.path.join(A.work, 'ia'), im, mod, ia.get('ratio') or '1080:1920', d_, ia.get('refs') or (),
+                                         bool(ia.get('audio')), teto - gasto, ia.get('seed'), tags='docon,' + re.sub(r'[^a-z0-9_-]', '', (PJ.get('titulo') or 'projeto').lower().replace(' ', '-'))[:40],
+                                         log=lambda m: plan.append(m))
+                except RuntimeError as e: plan.append(f'AVISO broll IA em {b["inicio"]}s: {e}')
         tr = b.get('transicao')                                     # 'corte' = seco (sem som) · 'dissolver' = fusão suave · vazio = padrão
         if path: ed.broll(path, t0, min(t1, t0 + (5.0 if tr else 3.0)), mode='band' if b.get('modo') == 'faixa' else 'full', trans={'corte': 1 / 30, 'dissolver': 0.45}.get(tr, 7 / 30), som=tr != 'corte'); plan.append(f'broll {t0:.2f}-{min(t1, t0 + (5.0 if tr else 3.0)):.2f} {tr or "padrão"} {os.path.basename(f)}')
         else: plan.append(f'AVISO broll sem arquivo em {b["inicio"]}s · busca: {b.get("busca")}')
