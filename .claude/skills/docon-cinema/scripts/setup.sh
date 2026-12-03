@@ -38,4 +38,7 @@ fi
 if [ "${DOCON_REMOTION:-1}" = "1" ] && [ ! -x $M/node_modules/.bin/remotion ]; then
   (cd $M && npm i --no-audit --no-fund remotion@4.0.541 @remotion/cli@4.0.541 react@18.3.1 react-dom@18.3.1 >/dev/null 2>&1) || echo "aviso: não instalei o remotion"
 fi
+# ferramentas extras auditadas (SkillSpector e Lemo-Opuscar, em versões fixadas): DOCON_FERRAMENTAS=0 pula
+R=$(cd "$SCR/../../../.." && pwd)   # raiz do repositório (o script já mudou de pasta aqui)
+if [ "${DOCON_FERRAMENTAS:-1}" = "1" ] && [ -f "$R/tools/instalar_ferramentas.sh" ]; then bash "$R/tools/instalar_ferramentas.sh" || echo "aviso: ferramentas extras não instaladas"; fi
 echo "DocOn Cinema pronto: modelos em $D/models, fontes em $D/fonts"

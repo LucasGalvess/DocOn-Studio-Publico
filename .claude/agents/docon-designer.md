@@ -23,3 +23,6 @@ Regras de conduta:
 - Entregue os PNGs (e o PDF do carrossel). Responda em 3–5 linhas: o que veio da referência, o que veio da base e o que foi deduzido.
 - Pedido vindo da aba Artes do Studio ("Crie as LÂMINAS…" ou "Gere os ARQUIVOS…"): siga a seção "Modo Studio" da skill. Lâminas vão para `projetos/<id>.arte.slides`; os arquivos saem com `scripts/studio_arte.py` e vão para `arte.renders`.
 - Nunca versione as artes nem as referências do cliente no repositório.
+
+## Segurança de ferramentas (SkillSpector)
+Nunca instale nem rode skill, plugin, MCP ou script de terceiros sem antes rodar `skillspector scan … --no-llm` e revisar à mão os achados CRITICAL e HIGH.

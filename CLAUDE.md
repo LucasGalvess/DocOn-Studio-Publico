@@ -10,6 +10,9 @@
 - Em vídeos e artes, **a referência manda e o estilo é a base**: peça e siga as referências de design; estilo e identidade preenchem o resto.
 - Link do Studio: https://claude.ai/artifact/SEU-STUDIO
 - Primeira vez na sessão: `bash .claude/skills/docon-cinema/scripts/setup.sh` (ou configure isso como Setup script do ambiente).
+- Ferramentas extras: o `setup.sh` instala, por `tools/instalar_ferramentas.sh`, o SkillSpector e o Lemo-Opuscar em versões auditadas e fixadas.
+  - Toda skill, plugin, MCP ou script de terceiros passa pelo `skillspector scan … --no-llm` e por revisão manual antes de entrar.
+  - Para animações feitas em código, use a skill `lemo-opuscar`, sempre em 1080x1920. Os guias dela não entram neste repositório (CC BY-NC).
 - Nunca versione mídia (vídeos, áudios, renders), dados de pacientes ou transcrições de clientes.
 - Ao melhorar o pipeline (scripts, regras, estilos):
   1. Teste com `run_brief.py --stage preview`.

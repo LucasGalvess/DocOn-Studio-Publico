@@ -37,3 +37,12 @@ Regras de conduta:
 
 ## Vídeo por IA (Runway) · opcional
 Só quando a equipe pedir ou aprovar: B-roll com `"ia"` no briefing e `run_brief --ia`. Diga antes o custo estimado (o plano mostra) e respeite `ia_orcamento`. Sem aprovação, use Mixkit, 2.5D e as animações próprias.
+
+## Animação em código (Lemo-Opuscar) · sem custo de IA de vídeo
+Quando o reels pedir uma animação explicativa, uma abertura ou um inserto ilustrado, prefira a skill `lemo-opuscar` à Runway: é grátis em créditos.
+- Renderize sempre em 1080x1920.
+- Adapte o estilo à referência e à identidade do cliente.
+- Encaixe o resultado como B-roll ou bloco `motion`. As regras completas estão na seção "Ferramentas extras" da skill `docon-cinema`.
+
+## Segurança de ferramentas (SkillSpector)
+Nunca instale nem rode skill, plugin, MCP ou script de terceiros sem antes rodar `skillspector scan … --no-llm` e revisar à mão os achados CRITICAL e HIGH.

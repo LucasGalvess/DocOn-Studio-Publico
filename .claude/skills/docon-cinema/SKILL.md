@@ -433,6 +433,25 @@ Estudado do HyperFrames (HeyGen, código aberto, Apache 2.0): critérios medidos
 - **IA:** imagem 9:16 sem texto na imagem, sem marcas, aparência real. "Melhorar" refaz com o ajuste pedido; vídeo curto parte de uma imagem aprovada.
 - **Pinterest** e outros links: só referência visual no projeto (`projeto.referencias`), lida pelo diretor. A imagem é de quem publicou e nunca entra no vídeo.
 
+## Ferramentas extras: Lemo-Opuscar e SkillSpector (instaladas no setup, versões auditadas)
+
+O `setup.sh` chama `tools/instalar_ferramentas.sh`, que deixa as duas prontas em toda sessão. Nenhuma das duas se atualiza sozinha: para subir de versão, audite o commit novo e troque o hash no instalador.
+
+**Lemo-Opuscar (skill `lemo-opuscar`): filmes e insertos animados feitos 100% em código, sem custo de IA de vídeo.**
+- Use quando o reels pedir uma animação explicativa, uma abertura, uma vinheta ou um inserto ilustrado: mecanismo do corpo, passo a passo, dados, linha do tempo, "como funciona". Serve como alternativa grátis à Runway e às cenas 3D próprias.
+- Como usar: carregue a skill `lemo-opuscar` e siga o fluxo dela (treatment, style frame, render).
+  - Sempre em **1080x1920 vertical**. O instalador já muda o padrão das ferramentas de render do Lemo para 1080x1920; mesmo assim, passe `--size 1080x1920` e desenhe a partir de `innerWidth` × `innerHeight`. Confira com `ffprobe` (1080,1920) antes de entregar. O render precisa de `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`, que o ambiente já define.
+  - A referência da equipe e a identidade do cliente mandam nas cores e nas fontes. Adapte o estilo do Lemo e salve o resultado como estilo próprio (MY-STYLES.md).
+  - Estilos que combinam com saúde: `microscope`, `flat-space-explainer`, `iso-infographic`, `dataviz`, `chalkboard`, `blueprint`, `glass-product`, `dark-keynote`, `instruction-manual`, `one-line`, `ipad-sketch`.
+- Para encaixar no reels: use o MP4 dele como B-roll (`arquivo`, com `transicao`) ou exporte PNGs e use num bloco `motion` com `pasta`.
+- Não use: o personagem Clawd (da Anthropic), interfaces, logos e marcas de terceiros dos demos, nem as 6 narrações de demo com TTS externo. Não copie os guias dele (`*.md`, licença CC BY-NC) para este repositório nem para a cópia pública. Os filmes feitos são da DocOn e dos clientes, inclusive para uso comercial.
+- Custo: gasta bastante cota do Claude por filme (foi calibrado no Opus). Prefira insertos curtos, de 4 a 10 s. A voz fica com o nosso pipeline (o tier `voice` dele baixa de um espelho bloqueado).
+
+**SkillSpector (comando `skillspector`): porteiro de segurança.**
+- Antes de instalar ou rodar qualquer skill, plugin, servidor MCP, script ou repositório de terceiros, rode `skillspector scan <pasta ou URL> --no-llm --format json --output rel.json`.
+- Leia à mão os achados CRITICAL e HIGH: o modo estático dá muito falso positivo (por exemplo, download de imagem marcado como "crítico"). Confira ainda a licença, se o código se atualiza sozinho e para onde manda dados.
+- Só instale com veredito escrito na conversa e versão fixada (commit). Recusa: código que lê cookies ou credenciais, manda dados de clientes a terceiros ou se atualiza sem revisão.
+
 ## Lições aprendidas (não repita)
 
 - **13/11/2026 (legenda):**
